@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tiny Teddy Hospital! 🧸🏥</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+            background-color: #eef9ff;
+            color: #333;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #ff6b81;
+            font-size: 2.5rem;
+            margin-bottom: 5px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        p {
+            font-size: 1.2rem;
+            color: #555;
+        }
+
+        /* Hospital Ward Container */
+        .hospital-ward {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin: 40px auto;
+            flex-wrap: wrap;
+            max-width: 1000px;
+        }
+
+        /* Patient Cards */
+        .patient-card {
+            background: white;
+            border: 4px solid #a6dcef;
+            border-radius: 20px;
+            padding: 20px;
+            width: 200px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+        }
+
+        .patient-card.healed {
+            border-color: #2ed573;
+            background-color: #f1fcf4;
+        }
+
+        .patient-emoji {
+            font-size: 5rem;
+            margin: 10px 0;
+        }
+
+        .status-bubble {
+            background-color: #ffeaa7;
+            padding: 8px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .healed .status-bubble {
+            background-color: #2ed573;
+            color: white;
+        }
+
+        /* Medical Tool Shelf */
+        .tool-shelf {
+            background: #fff;
+            border: 3px dashed #ffb8b8;
+            border-radius: 20px;
+            padding: 20px;
+            display: inline-flex;
+            gap: 30px;
+            margin-top: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        .tool {
+            font-size: 3.5rem;
+            cursor: grab;
+            transition: transform 0.2s;
+            user-select: none;
+        }
+
+        .tool:active {
+            cursor: grabbing;
+            transform: scale(1.2);
+        }
+
+        /* Success Message */
+        #victory-message {
+            display: none;
+            font-size: 2rem;
+            color: #2ed573;
+            margin-top: 30px;
+            animation: bounce 1s infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-10px); }
+        }
+
+        button {
+            background-color: #ff6b81;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1.2rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-top: 15px;
+        }
+
+        button:hover {
+            background-color: #ff4757;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🧸 Tiny Teddy Hospital 🏥</h1>
+    <p>Drag the right tool from the shelf to the patient to help them feel better!</p>
+
+    <div class="hospital-ward">
+        <div class="patient-card" id="patient-bear" data-treatment="bandage">
+            <div class="patient-emoji">🧸</div>
+            <h3>Barnaby Bear</h3>
+            <div class="status-bubble">Ouch! I scraped my knee! 🩹</div>
+        </div>
+
+        <div class="patient-card" id="patient-bunny" data-treatment="medicine">
+            <div class="patient-emoji">🐰</div>
+            <h3>Bella Bunny</h3>
+            <div class="status-bubble">My tummy hurts... 🍵</div>
+        </div>
+
+        <div class="patient-card" id="patient-puppy" data-treatment="thermometer">
+            <div class="patient-emoji">🐶</div>
+            <h3>Pip the Puppy</h3>
+            <div class="status-bubble">Brr, I feel warm! 🌡️</div>
+        </div>
+    </div>
+
+    <h3>Medical Tool Shelf</h3>
+    <div class="tool-shelf">
+        <div class="tool" draggable="true" id="bandage" title="Bandage">🩹</div>
+        <div class="tool" draggable="true" id="medicine" title="Medicine">🍵</div>
+        <div class="tool" draggable="true" id="thermometer" title="Thermometer">🌡️</div>
+    </div>
+
+    <div id="victory-message">
+        🎉 Hooray! All patients are happy and healthy! 💖<br>
+        <button onclick="resetGame()">Play Again</button>
+    </div>
+
+    <script>
+        const tools = document.querySelectorAll('.tool');
+        const patients = document.querySelectorAll('.patient-card');
+        const victoryMessage = document.getElementById('victory-message');
+        let healedCount = 0;
+
+        // Drag & Drop Setup for Tools
+        tools.forEach(tool => {
+            tool.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', e.target.id);
+            });
+        });
+
+        // Set up Patients to receive drops
+        patients.forEach(patient => {
+            patient.addEventListener('dragover', (e) => {
+                e.preventDefault(); // Necessary to allow dropping
+            });
+
+            patient.addEventListener('drop', (e) => {
+                e.preventDefault();
+                const toolId = e.dataTransfer.getData('text/plain');
+                const treatmentNeeded = patient.getAttribute('data-treatment');
+
+                // Check if the correct tool was dropped on the patient
+                if (toolId === treatmentNeeded && !patient.classList.contains('healed')) {
+                    healPatient(patient);
+                } else if (toolId !== treatmentNeeded && !patient.classList.contains('healed')) {
+                    // Quick wobble effect if it's the wrong item
+                    patient.style.transform = 'translateX(10px)';
+                    setTimeout(() => patient.style.transform = 'translateX(-10px)', 50);
+                    setTimeout(() => patient.style.transform = 'translateX(0)', 100);
+                }
+            });
+        });
+
+        function healPatient(patient) {
+            patient.classList.add('healed');
+            healedCount++;
+
+            // Update patient visual state based on who they are
+            const name = patient.querySelector('h3').innerText;
+            const bubble = patient.querySelector('.status-bubble');
+            
+            bubble.innerHTML = "Healthy & Happy! 🥰";
+            
+            // Sparkle / Pop effect
+            patient.style.transform = 'scale(1.1)';
+            setTimeout(() => {
+                patient.style.transform = 'scale(1)';
+            }, 200);
+
+            // Check if all patients are healed
+            if (healedCount === patients.length) {
+                victoryMessage.style.display = 'block';
+            }
+        }
+
+        function resetGame() {
+            healedCount = 0;
+            victoryMessage.style.display = 'none';
+
+            // Reset patients
+            const resetData = {
+                'patient-bear': 'Ouch! I scraped my knee! 🩹',
+                'patient-bunny': 'My tummy hurts... 🍵',
+                'patient-puppy': 'Brr, I feel warm! 🌡️'
+            };
+
+            patients.forEach(patient => {
+                patient.classList.remove('healed');
+                const id = patient.id;
+                patient.querySelector('.status-bubble').innerText = resetData[id];
+            });
+        }
+    </script>
+</body>
+</html>
